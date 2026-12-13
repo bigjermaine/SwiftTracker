@@ -1,138 +1,123 @@
 //
 //  EntryView.swift
-//  BetBudd
-//
-//  Created by MacBook AIR on 27/10/2023.
+//  SwiftTracker
 //
 
 import SwiftUI
 import Combine
+
 struct EntryView: View {
-    @State var inputMerchant:String = ""
-    @State var inputAmount:String = ""
-    @State var inputDate: Date = Date()
-    @State var animmate:Bool = false
-    @State private var dataSavedPresented = false
-    @FocusState private var nameIsFocused: Bool
-    @State private var dataSavedPresented2 = false
-    @EnvironmentObject var bettingViewModel:BettingSaveManager
+    @EnvironmentObject private var tracker: TrackerDataManager
+    @State private var category = ""
+    @State private var amount = ""
+    @State private var date = Date()
+    @State private var showSavedAlert = false
+    @State private var showValidationAlert = false
     @State private var isKeyboardVisible = false
-    @Environment(\.presentationMode) var presentationMode
+    @FocusState private var focusedField: Field?
+
+    private enum Field {
+        case category, amount
+    }
+
     var body: some View {
-        VStack {
-             Text("Tap right Side of the text field to dismiss the keyboard 😁")
-                          .foregroundColor(.red)
-                          .padding(8)
-                          .cornerRadius(8)
-                          .padding(16)
-                          .opacity(isKeyboardVisible ? 1 : 0)
-             Spacer()
-            ZStack{
-                VStack{
-                
-                    
+        NavigationStack {
+            VStack(spacing: 20) {
+                if isKeyboardVisible {
+                    Text("Tap outside a field to dismiss the keyboard")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .transition(.opacity)
+                }
+
+                Spacer(minLength: 0)
+
+                VStack(spacing: 16) {
                     HStack {
-                        Image(systemName: "gamecontroller.fill")
-                            .font(.system(size: 25))
-                            .padding()
-                        //Money  Entry
-                        TextField("Merchant", text: $inputMerchant)
-                            .padding()
-                        
+                        Image(systemName: "tag.fill")
+                            .foregroundStyle(.tint)
+                            .frame(width: 28)
+                        TextField("Category or merchant", text: $category)
+                            .focused($focusedField, equals: .category)
+                            .textInputAutocapitalization(.words)
                     }
-                    .modifier(TextfieldModifier())
-                    
-                    HStack{
-                        Image(systemName: "dollarsign.square.fill")
-                            .font(.system(size: 29))
-                            .padding()
-                        TextField("Amount", text: $inputAmount).keyboardType(.phonePad)
-                            .padding(.leading,10)
-                            .padding()
-                        
-                    }
-                    .modifier(TextfieldModifier())
-                    .onReceive(Publishers.keyboardHeight) { keyboardHeight in
-                        self.isKeyboardVisible = keyboardHeight > 0
-                    }
-                   
-                    
-                    HStack {
-                        DatePicker(selection: $inputDate, label: { /*@START_MENU_TOKEN@*/Text("Date")/*@END_MENU_TOKEN@*/ }).labelsHidden()
-                            .onChange(of: true) { _ in
-                                HapticManager.shared.vibrateForSelection()
-                            }
-                        
-                    }
-                    .padding(.horizontal,30)
                     .padding()
-                    Button {
-                        withAnimation(.easeInOut) {
-                            if inputMerchant.isEmpty == false && inputAmount.isEmpty == false {
-                                let userData = UserData2(merchant: inputMerchant, amount: inputAmount, date: inputDate)
-                                bettingViewModel.addData(bettingData: userData)
-                                HapticManager.shared.vibrate(for: .success)
-                                inputMerchant = ""
-                                inputAmount = ""
-                            }else{
-                                dataSavedPresented2 = true
-                                HapticManager.shared.vibrate(for: .error)
-                            }
-                        }
-                    } label: {
-                        if inputMerchant.isEmpty == false && inputAmount.isEmpty == false {
-                            
-                            Text("Submit")
-                                .font(.system(size: 18))
-                                .foregroundColor(.red)
-                            
-                        }else {
-                            Text("Submit")
-                                .font(.system(size: 18))
-                            
+                    .textFieldChrome()
+
+                    HStack {
+                        Image(systemName: "dollarsign.circle.fill")
+                            .foregroundStyle(.tint)
+                            .frame(width: 28)
+                        TextField("Amount", text: $amount)
+                            .focused($focusedField, equals: .amount)
+                            .keyboardType(.decimalPad)
+                    }
+                    .padding()
+                    .textFieldChrome()
+                    .onReceive(Publishers.keyboardHeight) { height in
+                        withAnimation {
+                            isKeyboardVisible = height > 0
                         }
                     }
-                    .scaleEffect(animmate ? 1.3:1.0)
-                    .buttonStyle(.bordered).padding()
-                    
+
+                    DatePicker("Date", selection: $date, displayedComponents: [.date, .hourAndMinute])
+                        .datePickerStyle(.compact)
+                        .padding(.horizontal, 4)
+
+                    Button {
+                        submit()
+                    } label: {
+                        Text("Save Entry")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(category.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                              || amount.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
-                
-                .onTapGesture {
-                    nameIsFocused = false
-                    hideKeyboard()
-                }
-                .alert("Transaction saved!", isPresented: $dataSavedPresented, actions: {
-                })
-                .alert("Fill all Entries", isPresented: $dataSavedPresented2, actions: {
-                })
+                .padding(.horizontal)
+
+                Spacer(minLength: 0)
             }
-            
+            .padding()
+            .navigationTitle("SwiftTracker")
+            .contentShape(Rectangle())
             .onTapGesture {
-                nameIsFocused = false
+                focusedField = nil
                 hideKeyboard()
             }
-            Spacer()
-            VStack {
-                       AdBannerView(adUnitID: "ca-app-pub-4916382790527707/1575139226") // Replace with your ad unit ID
-                           .frame(height: 50)
-            
-                   }
-        }
-       
-        .padding()
-        
-        .onAppear{
-            HapticManager.shared.vibrateForSelection()
-            print("Who will the Australia Open 2023? \nMedvedev")
+            .alert("Transaction saved", isPresented: $showSavedAlert) {}
+            .alert("Fill in category and amount", isPresented: $showValidationAlert) {}
+            .onAppear {
+                HapticManager.shared.vibrateForSelection()
+            }
         }
     }
-    
+
+    private func submit() {
+        let trimmedCategory = category.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedAmount = amount.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard !trimmedCategory.isEmpty, !trimmedAmount.isEmpty, trimmedAmount.toDouble() != nil else {
+            showValidationAlert = true
+            HapticManager.shared.vibrate(for: .error)
+            return
+        }
+
+        tracker.addTransaction(
+            TransactionInput(category: trimmedCategory, amount: trimmedAmount, date: date)
+        )
+        category = ""
+        amount = ""
+        date = Date()
+        focusedField = nil
+        showSavedAlert = true
+        HapticManager.shared.vibrate(for: .success)
+    }
 }
 
-
-
-struct EntryView_Previews: PreviewProvider {
-    static var previews: some View {
-        EntryView()
-    }
+#Preview {
+    EntryView()
+        .environmentObject(TrackerDataManager(inMemory: true))
 }

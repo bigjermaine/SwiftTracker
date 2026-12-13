@@ -1,0 +1,28 @@
+# Xcode
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# CocoaPods (legacy)
+Pods/
+Podfile.lock
+
+# SPM
+.swiftpm/
+SourcePackages/
+
+# macOS
+.DS_Store
+
+# Secrets
+GoogleService-Info.plist
+*.p8
+*.p12
+.env
