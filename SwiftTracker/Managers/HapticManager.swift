@@ -1,34 +1,25 @@
 //
 //  HapticManager.swift
-//  BetBudd
-//
-//  Created by MacBook AIR on 04/11/2023.
+//  SwiftTracker
 //
 
-import Foundation
 import UIKit
 
+@MainActor
 final class HapticManager {
- static   let shared = HapticManager()
-    
-    
+    static let shared = HapticManager()
+
     private init() {}
-    
-    public func vibrateForSelection() {
-        DispatchQueue.main.async {
-            let generator = UISelectionFeedbackGenerator()
-            generator.prepare()
-            generator.selectionChanged()
-        }
+
+    func vibrateForSelection() {
+        let generator = UISelectionFeedbackGenerator()
+        generator.prepare()
+        generator.selectionChanged()
     }
-    
-    public func vibrate(for type:UINotificationFeedbackGenerator.FeedbackType) {
-        DispatchQueue.main.async {
-            let generator =  UINotificationFeedbackGenerator()
-            generator.prepare()
-            generator.notificationOccurred(type)
-        }
+
+    func vibrate(for type: UINotificationFeedbackGenerator.FeedbackType) {
+        let generator = UINotificationFeedbackGenerator()
+        generator.prepare()
+        generator.notificationOccurred(type)
     }
-    
-    
 }

@@ -1,142 +1,62 @@
 //
 //  NotificationManager.swift
-//  BetBudd
-//
-//  Created by MacBook AIR on 05/11/2023.
+//  SwiftTracker
 //
 
 import Foundation
 import UserNotifications
-import CloudKit
-import UIKit
 
+@MainActor
+final class NotificationManager {
+    static let shared = NotificationManager()
 
-//Notification Manager
-class  NotificationManager {
-    
-    static let instance = NotificationManager()
-    var notificationBody:String?
-    var totalMessages:[String] = []
-    
-    init() {
-        extract()
-        totalMessages =  MessagesDataManager.shared.totalMessagesData()
-        notificationBody = MessagesDataManager.shared.totalMessagesData()[getStoredNumber()]
-      
-    }
-    
-    
-    func requestauthoriztion() {
-        
-        let options: UNAuthorizationOptions = [.alert,.sound,.badge]
-        UNUserNotificationCenter.current().requestAuthorization(options: options) { ( success
-                                                                                      , error) in
-            if let error = error {
-                print("Error:\(error)")
-            }else {
-                self.scheduleNotifications()
-                print("sucess")
+    private let dailyIdentifier = "swifttracker.daily.reminder"
+
+    private init() {}
+
+    func requestAuthorization(completion: (@MainActor @Sendable (Bool) -> Void)? = nil) {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
+            if let error {
+                print("Notification auth error: \(error.localizedDescription)")
+            }
+            Task { @MainActor in
+                if granted {
+                    self.scheduleDailyReminder()
+                }
+                completion?(granted)
             }
         }
     }
-    
-    func cancelnotificatios() {
-        UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+
+    func cancelAll() {
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
-        
+        UNUserNotificationCenter.current().removeAllDeliveredNotifications()
     }
-    func scheduleNotifications() {
+
+    func scheduleDailyReminder() {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [dailyIdentifier])
+
         let content = UNMutableNotificationContent()
-        content.title = "Motivational Reminder"
+        content.title = "SwiftTracker"
+        content.body = MotivationalMessages.message(
+            forDayOffset: Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 0
+        )
         content.sound = .default
-        content.badge = 1
-        
-        let calendar = Calendar.current
-        let now = Date()
-        // Get the next message
-        content.body = notificationBody ?? ""
-        var dateComponents = DateComponents()
-        dateComponents.hour = 11
-        dateComponents.minute = 37
-        dateComponents.day = calendar.component(.day, from: now)
-        if let nextDate = calendar.date(from: dateComponents) {
-            let trigger = UNCalendarNotificationTrigger(dateMatching: calendar.dateComponents([.hour, .minute], from: nextDate), repeats: true)
-            let request = UNNotificationRequest(identifier: "Notification1", content: content, trigger: trigger)
-            UNUserNotificationCenter.current().add(request) { error in
-                if let error = error {
-                    print("Error scheduling notification: \(error)")
-                } else {
-                    print("Notification scheduled: \(request)")
-                }
+
+        var components = DateComponents()
+        components.hour = 9
+        components.minute = 0
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+        let request = UNNotificationRequest(identifier: dailyIdentifier, content: content, trigger: trigger)
+
+        UNUserNotificationCenter.current().add(request) { error in
+            if let error {
+                print("Failed to schedule notification: \(error.localizedDescription)")
             }
-        
-         
         }
     }
 
-    func extract() {
-        let currentDate = Date()
-        let dayFormatter = DateFormatter()
-        dayFormatter.dateFormat = "d"
-        
-            if let currentDay = Int(dayFormatter.string(from: currentDate)) {
-            
-             var storedNumber = UserDefaults.standard.integer(forKey: "dailyNumber")
-        
-            if currentDay != UserDefaults.standard.integer(forKey: "lastStoredDay") {
-                if totalMessages.count <= storedNumber {
-                    storedNumber += 1
-                    UserDefaults.standard.set(currentDay, forKey: "lastStoredDay")
-                    UserDefaults.standard.set(storedNumber, forKey: "dailyNumber")
-                }
-            }else {
-               
-            }
-           } else {
-            print("Error extracting the current day.")
-        }
-     }
-    
-    func getStoredNumber() -> Int {
-        let storedNumber = UserDefaults.standard.integer(forKey: "dailyNumber")
-        return storedNumber
-     }
-    
-    
-    func requestauthoriztionCloud() {
-        let options: UNAuthorizationOptions = [.alert,.sound,.badge]
-        UNUserNotificationCenter.current().requestAuthorization(options: options) { ( success
-                                                                                      , error) in
-            if let error = error {
-                print("Error:\(error)")
-            }else {
-                DispatchQueue.main.async {
-                    UIApplication.shared.registerForRemoteNotifications()
-                    self.subcriptionNotifcations()
-                }
-             
-                print("sucess")
-            }
-        }
+    func clearBadge() {
+        UNUserNotificationCenter.current().setBadgeCount(0)
     }
-    
-    func subcriptionNotifcations() {
-        let predicate = NSPredicate(value: true)
-        let subcriptions = CKQuerySubscription(recordType: "TipsAlert", predicate: predicate,subscriptionID: "fruit_added_to_database",options: .firesOnRecordCreation)
-        let notifcation = CKSubscription.NotificationInfo()
-        notifcation.title = "New Tips Added"
-        notifcation.alertBody = "Good luck with your selection"
-        notifcation.soundName = "default"
-        subcriptions.notificationInfo = notifcation
-        CKContainer.default().publicCloudDatabase.save(subcriptions) { subcription, error in
-            if let error =  error {
-                print(error)
-            }else{
-                print("sucessfullly")
-            }
-        }
-        
-        
-    }
-    
 }
